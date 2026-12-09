@@ -82,3 +82,8 @@ def _predict(requests) -> list[dict[str, Any]]:
         raise HTTPException(422, str(problem)) from None
     return answers.to_dict(orient="records")
 
+
+@app.get("/", include_in_schema=False)
+def operations_console():
+    from fastapi.responses import FileResponse
+    return FileResponse(Path(__file__).with_name("app.html"))

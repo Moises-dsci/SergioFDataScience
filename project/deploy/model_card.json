@@ -34,6 +34,15 @@
       "Cost": 905
     },
     {
+      "Policy": "Forest (validation threshold)",
+      "AP": 0.12831703744707584,
+      "TN": 1299,
+      "FP": 93,
+      "FN": 79,
+      "TP": 18,
+      "Cost": 883
+    },
+    {
       "Policy": "No warning",
       "AP": 0.0651443922095366,
       "TN": 1392,

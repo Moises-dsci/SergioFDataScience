@@ -6,7 +6,7 @@ The EMT operations supervisor can screen recent unlocks for journeys likely to e
 
 ## 1. Who uses it, when, and through which route
 
-At handover an analyst can take a CSV of recent departures from the operations system and add a score to each row. Between runs an internal operations console could submit one new unlock as it arrives. Batch suits a supervisor reviewing several departures together and leaves a comparable record of each run. The API suits an existing console because the operator can keep the live occupancy view open. A separate public interface would introduce another screen and would give people outside operations access to scores they have no reason to use.
+At handover an analyst can take a CSV of recent departures from the operations system and add a score to each row. Between runs an internal operations console could submit one new unlock as it arrives. Batch suits a supervisor reviewing several departures together and leaves a comparable record of each run. The API suits an existing console because the operator can keep the live occupancy view open. The internal web app provides a form for supervisors without an integrated console. It calls the authenticated API and uses the same decision threshold.
 
 ## 2. The serving contract
 
@@ -25,11 +25,15 @@ $env:PROJECT_API_KEY = python -c "import secrets; print(secrets.token_urlsafe(32
 python -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
+For the operator app open http://127.0.0.1:8000/, enter a Madrid unlock time and the operations key, then select **Check trip**. The app.html page is served by the same process.
+
 Open the local interactive documentation at http://127.0.0.1:8000/docs. For scripted requests supply the generated value in the X-API-Key header. Use POST /predict for one row or POST /predict/batch for up to 500. GET /health lets an operator confirm that the process is running. Stop the local server with Ctrl+C.
 
 ## 4. Proof that it works
 
-The notebook reloads the serialized model and records its answers in expected_answers.csv. The twelve inputs come from the training extract. Running verify.py from this folder exercises the CSV command and the FastAPI application against those answers, including the displayed probabilities. It also checks a positive decision from an observed unlock, so a service that always returns false cannot pass. The rejection cases cover missing credentials (401), an hour of 24, a minute of 60, a missing minute and an unexpected field (all 422). The verification uses a temporary key and temporary output file.
+The notebook reloads the serialized model and records its answers in expected_answers.csv. The twelve inputs come from the training extract. Running verify.py from this folder exercises the CSV command and the FastAPI application against those answers, including the displayed probabilities. It also checks a positive decision from an observed unlock, so a service that always returns false cannot pass. The rejection cases cover missing credentials (401), an hour of 24, a minute of 60, a missing minute and an unexpected field (all 422). The verification uses a temporary key and temporary output file. A browser check submitted 13:38 through the app and confirmed the expected 8.5% score.
+
+![Operator app returning the verified probability](app.png)
 
 ## 5. Security and data protection
 
@@ -45,7 +49,9 @@ Bike identifiers and location histories can become identifying when linked with 
 
 ## 6. Cloud and cost
 
-For a 30-day pilot assume one two-minute batch daily and 100 single-second API calls per day. At one vCPU and two GiB, the total is 6,600 vCPU-seconds and 13,200 GiB-seconds. In West Europe, Azure Container Apps Jobs and an Azure Container App on Consumption can scale to zero. The published monthly grants of 180,000 vCPU-seconds, 360,000 GiB-seconds and two million requests cover this workload. Estimated compute is USD 0 assuming those subscription allowances are available. Google Cloud Run Jobs and a Cloud Run service in Belgium also fit within published free usage at this scale. Both estimates use provider pricing tables. Registry, logs, network traffic, startup time and shared-account consumption can change the bill. Measure review labour before claiming a return on investment.
+For a 30-day pilot assume one two-minute batch daily and 100 single-second API calls per day. At one vCPU and two GiB, the total is 6,600 vCPU-seconds and 13,200 GiB-seconds. In West Europe, Azure Container Apps Jobs and an Azure Container App on Consumption can scale to zero. The published monthly grants of 180,000 vCPU-seconds, 360,000 GiB-seconds and two million requests cover this workload. Estimated compute is USD 0 assuming those subscription allowances are available. Google Cloud Run Jobs and a Cloud Run service in Belgium also fit within published free usage at this scale. For Azure the calculator represents the 3,600 batch seconds and 3,000 interactive seconds as 6,600 equivalent single-second executions at concurrency one. This conservatively counts batch seconds as requests too. The web page shares the API container. Google is estimated using its public pricing table. Registry, logs, network traffic, startup time and shared-account consumption can change the bill. With tuned thresholds the forest needs 83 extra reviews per 1,489 trips over the tree and catches 14 extra long journeys. Their value must cover the extra checking time and maintenance of live historical features.
+
+The [Azure Pricing Calculator](https://azure.microsoft.com/en-us/pricing/calculator/?service=container-apps) returned USD 0.00 per month with West Europe, Consumption, 0.0066 million equivalent requests, concurrency one, 1,000 ms per execution, one vCPU and two GiB. See the [calculator capture](azure-estimate.png).
 
 ## 7. The architecture, updated
 
@@ -55,7 +61,8 @@ flowchart LR
  B --> C[Saved tree and model card]
  C --> D[Shared prediction function]
  E[Batch CSV] --> D
- F[Authenticated API] --> D
+ J[Operator web app] --> F[Authenticated API]
+ F --> D
  D --> G[Probability and alert]
  G -. planned .-> H[Operations console with live dock availability]
  H -. planned .-> I[Supervisor dispatch decision]
@@ -72,3 +79,4 @@ The tree's 28 test warnings included 24 false alarms. It missed 93 extended trip
 - Microsoft. (n.d.). *Azure Container Apps pricing*. https://azure.microsoft.com/en-us/pricing/details/container-apps/
 - Google Cloud. (n.d.). *Cloud Run pricing*. https://cloud.google.com/run/pricing
 - European Parliament & Council. (2016). *Regulation (EU) 2016/679*. https://eur-lex.europa.eu/eli/reg/2016/679/oj
+

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BiciMAD | Trip review</title>
+<style>
+body{font:18px/1.5 system-ui;color:#172e37;background:#edf3f1;margin:0}main{max-width:660px;margin:6vh auto;padding:32px;background:white;border-top:6px solid #087969}h1{font-size:32px;margin:8px 0}label{display:block;margin:16px 0}input,button{font:inherit;padding:8px}button{background:#086f62;color:white;border:0;padding:10px 20px}output{display:block;margin:20px 0;font-weight:650}small{color:#405b62}
+</style><main><small>BiciMAD · Fleet operations</small><h1>Review a bicycle unlock</h1>
+<p>Estimate whether this trip will last more than 30 minutes.</p>
+<form><label>Madrid unlock time <input id="clock" type="time" required value="13:38"></label>
+<label>Operations API key <input id="credential" type="password" required autocomplete="off"></label>
+<button>Check trip</button></form><output aria-live="polite"></output>
+<small>The pilot caught 4 of 97 long trips in the historical test. Check live dock availability before assigning a van.</small></main>
+<script>
+document.querySelector("form").onsubmit=async event=>{
+  event.preventDefault();
+  const result=document.querySelector("output");
+  const [hour,minute]=document.querySelector("#clock").value.split(":").map(Number);
+  result.textContent="Checking…";
+  try{
+    const reply=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json","X-API-Key":document.querySelector("#credential").value},body:JSON.stringify({unlock_hour:hour,unlock_minute:minute})});
+    if(!reply.ok){result.textContent=reply.status===401?"Check your API key.":"Service unavailable. Use the occupancy console.";return}
+    const row=await reply.json();
+    result.textContent=(row.long_trip_alert?"Review availability":"No long-trip alert")+" · Estimated probability "+(row.probability*100).toFixed(1)+"%";
+  }catch{result.textContent="Connection unavailable. Use the occupancy console."}
+};
+</script></html>
