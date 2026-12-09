@@ -1,0 +1,46 @@
+{
+  "name": "BiciMAD long-trip alert",
+  "family": "Tree",
+  "inputs": [
+    "unlock_hour",
+    "unlock_minute"
+  ],
+  "positive": "1",
+  "threshold": 0.12234042553191489,
+  "versions": {
+    "scikit-learn": "1.9.1",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "python": "3.14.4"
+  },
+  "validation_ap": 0.06682620638110011,
+  "test": [
+    {
+      "Policy": "Tree",
+      "AP": 0.0790342881014062,
+      "TN": 1368,
+      "FP": 24,
+      "FN": 93,
+      "TP": 4,
+      "Cost": 954
+    },
+    {
+      "Policy": "Previous forest",
+      "AP": 0.12831703744707584,
+      "TN": 947,
+      "FP": 445,
+      "FN": 46,
+      "TP": 51,
+      "Cost": 905
+    },
+    {
+      "Policy": "No warning",
+      "AP": 0.0651443922095366,
+      "TN": 1392,
+      "FP": 0,
+      "FN": 97,
+      "TP": 0,
+      "Cost": 970
+    }
+  ]
+}
